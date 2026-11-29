@@ -129,6 +129,31 @@ as $$
   );
 $$;
 
+create or replace function public.generate_invite_code()
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  candidate text;
+  random_bytes bytea;
+  i integer;
+begin
+  loop
+    random_bytes := pg_catalog.uuid_send(pg_catalog.gen_random_uuid());
+    candidate := '';
+    for i in 0..5 loop
+      candidate := candidate || pg_catalog.substr(alphabet, pg_catalog.get_byte(random_bytes, i) % 32 + 1, 1);
+    end loop;
+    if not exists (select 1 from public.rooms where invite_code = candidate) then
+      return candidate;
+    end if;
+  end loop;
+end;
+$$;
+
 alter table public.profiles enable row level security;
 alter table public.rooms enable row level security;
 alter table public.room_members enable row level security;
@@ -191,10 +216,17 @@ begin
 
   select display_name into name_for_room from public.profiles where id = caller_id;
   if name_for_room is null then raise exception 'Profile is missing.'; end if;
-  invite := upper(replace(gen_random_uuid()::text, '-', ''));
-  insert into public.rooms (title, owner_id, invite_code, start_date, end_date, start_hour, end_hour, duration_minutes, min_attendees)
-  values (trim(p_title), caller_id, invite, p_start_date, p_end_date, p_start_hour, p_end_hour, p_duration_minutes, p_min_attendees)
-  returning id into room_id;
+  loop
+    invite := public.generate_invite_code();
+    begin
+      insert into public.rooms (title, owner_id, invite_code, start_date, end_date, start_hour, end_hour, duration_minutes, min_attendees)
+      values (trim(p_title), caller_id, invite, p_start_date, p_end_date, p_start_hour, p_end_hour, p_duration_minutes, p_min_attendees)
+      returning id into room_id;
+      exit;
+    exception when unique_violation then
+      null;
+    end;
+  end loop;
   insert into public.room_members (room_id, user_id, display_name)
   values (room_id, caller_id, name_for_room);
   return room_id;
@@ -519,6 +551,7 @@ $$;
 
 revoke execute on function public.is_room_member(uuid) from public, anon;
 revoke execute on function public.is_room_owner(uuid) from public, anon;
+revoke execute on function public.generate_invite_code() from public, anon, authenticated;
 grant execute on function public.is_room_member(uuid) to authenticated;
 grant execute on function public.is_room_owner(uuid) to authenticated;
 

@@ -31,7 +31,7 @@ Windows에서 `python` 명령을 사용할 수 없으면 `py -m http.server 3000
 로그인과 여러 기기 간 동기화를 사용하려면:
 
 1. Supabase에서 프로젝트를 만듭니다.
-2. 프로젝트의 **SQL Editor**에서 루트의 `supabase-schema.sql` 전체를 실행합니다.
+2. 프로젝트의 **SQL Editor**에서 루트의 `supabase-schema.sql` 전체를 실행합니다. 이미 설정된 프로젝트는 업데이트된 스키마를 다시 실행해야 새 클라우드 방에도 6자리 초대 코드가 생성됩니다. 이전에 만든 방은 방장 화면의 **초대 코드를 6자리로 변경** 버튼으로 코드를 바꿀 수 있습니다.
 3. **Project Settings → API**에서 Project URL과 publishable/anon key를 확인하고 `supabase-config.js`의 `url`, `anonKey`에 입력합니다. `service_role` 또는 secret key는 브라우저에 절대 넣지 마세요.
 4. Auth 설정에서 이메일 가입과 **Allow anonymous sign-ins**를 켭니다. **URL Configuration**의 Site URL에 `http://localhost:3000`을 등록합니다. 이메일 확인이 켜져 있으면 새 계정은 확인 메일 링크를 눌러야 로그인할 수 있습니다.
 5. 웹 서버를 다시 열고 계정을 만든 뒤, 초대 코드로 다른 계정에서 참여해보세요. `localhost`는 현재 컴퓨터에서만 열리므로, 실제 휴대폰 간 공유는 앱을 HTTPS 웹 호스팅에 배포한 뒤 Site URL과 Redirect URLs에 그 주소를 등록해야 합니다.
