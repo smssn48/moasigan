@@ -26,4 +26,4 @@ http.createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     response.end(data);
   });
-}).listen(3000, '127.0.0.1', () => console.log('모아시간: http://localhost:3000'));
+}).listen(3000, '127.0.0.1', () => console.log('WWM: http://localhost:3000'));
