@@ -24,6 +24,7 @@
   let draggingSlots = false;
   let dragSelection = false;
   let lastDraggedSlot = null;
+  let dragPointerId = null;
   let suppressSlotClick = null;
   const drafts = new Map();
 
@@ -289,11 +290,11 @@
   }
 
   function hourOptions(first, last, selected) { return Array.from({ length: last - first + 1 }, (_, i) => first + i).map(hour => `<option value="${hour}" ${hour === selected ? 'selected' : ''}>${String(hour).padStart(2, '0')}:00</option>`).join(''); }
-  function randomCode() { const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint8Array(7)), value => alphabet[value % alphabet.length]).join(''); }
+  function randomCode() { const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint8Array(6)), value => alphabet[value % alphabet.length]).join(''); }
   function closeModal() { modalLayer.hidden = true; modal._submit = null; }
 
   function joinModal(defaultCode = '') {
-    openModal('초대 코드로 참여하기', '방장이 보낸 링크 또는 초대 코드를 입력해주세요.', `<div class="field"><label for="invite-code">초대 코드 또는 초대 링크</label><input id="invite-code" value="${safe(defaultCode)}" placeholder="예: K7PM4QZ" maxlength="300" autocomplete="off"></div>${cloudMode ? '' : `<div class="field" style="margin-top:13px"><label for="join-name">참여할 이름</label><input id="join-name" value="${safe(profileName())}" maxlength="24" placeholder="이름"></div>`}<div class="modal-note">참여 후에는 가능한 시간을 제출할 수 있어요.</div>`, async () => {
+    openModal('초대 코드로 참여하기', '방장이 보낸 링크 또는 초대 코드를 입력해주세요.', `<div class="field"><label for="invite-code">초대 코드 또는 초대 링크</label><input id="invite-code" value="${safe(defaultCode)}" placeholder="예: K7PM4Q" maxlength="300" autocomplete="off"></div>${cloudMode ? '' : `<div class="field" style="margin-top:13px"><label for="join-name">참여할 이름</label><input id="join-name" value="${safe(profileName())}" maxlength="24" placeholder="이름"></div>`}<div class="modal-note">참여 후에는 가능한 시간을 제출할 수 있어요.</div>`, async () => {
       let code = $('#invite-code', modal).value.trim().toUpperCase();
       try { if (code.includes('://')) code = new URL(code).searchParams.get('invite')?.toUpperCase() || code; } catch {}
       if (cloudMode) {
@@ -527,24 +528,28 @@
   }
 
   document.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'touch') return;
     const slotButton = event.target.closest('.slot-cell');
     if (!slotButton || event.button !== 0) return;
     event.preventDefault();
     draggingSlots = true;
+    dragPointerId = event.pointerId;
     dragSelection = !slotButton.classList.contains('selected');
     lastDraggedSlot = slotButton;
     setSlotSelection(slotButton, dragSelection);
   });
-  document.addEventListener('pointerover', event => {
-    if (!draggingSlots) return;
-    const slotButton = event.target.closest('.slot-cell');
+  document.addEventListener('pointermove', event => {
+    if (!draggingSlots || event.pointerId !== dragPointerId) return;
+    const slotButton = document.elementFromPoint(event.clientX, event.clientY)?.closest('.slot-cell');
     if (!slotButton || slotButton === lastDraggedSlot) return;
     lastDraggedSlot = slotButton;
     setSlotSelection(slotButton, dragSelection);
   });
-  const endSlotDrag = () => {
+  const endSlotDrag = event => {
+    if (event.pointerId !== dragPointerId) return;
     if (!draggingSlots) return;
     draggingSlots = false;
+    dragPointerId = null;
     suppressSlotClick = lastDraggedSlot;
     setTimeout(() => { suppressSlotClick = null; lastDraggedSlot = null; }, 0);
   };
